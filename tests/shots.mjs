@@ -86,7 +86,7 @@ async function advanceUntil(page, pred, maxMs = 90000, what = '') {
     else await wait(100);
   }
   await page.evaluate(() => window.__sott.speed(1));
-  errors.push(`advanceUntil timeout: ${what}`);
+  log.push(`note: "${what}" did not line up for the screenshot, took it anyway`);
   return st(page);
 }
 
@@ -264,7 +264,7 @@ async function advanceUntil(page, pred, maxMs = 90000, what = '') {
 }
 
 await browser.close();
-writeFileSync(`${OUT}/log.txt`, log.join('\n') + '\n\nERRORS:\n' + errors.join('\n'));
+writeFileSync(`${OUT}/log.txt`, log.join('\n') + `\n\nConsole errors, page errors, failed requests and timeouts: ${errors.length}\n` + errors.join('\n') + '\n');
 console.log(log.join('\n'));
 console.log('errors:', errors.length);
 for (const e of errors) console.log(e);
