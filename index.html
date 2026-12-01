@@ -1,17 +1,168 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="A minimal Vite + React + TypeScript template with automatic deployment to GitHub Pages via GitHub Actions."
-    />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <title>Vite GitHub Pages Template</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snakes on the Track: a typing game for kids</title>
+<meta name="description" content="A free 3D mine-cart typing game for kids who are just starting to type. Zap silly snakes by typing letters and words, from F and J to whole sentences. No ads, no sign-up.">
+<meta name="theme-color" content="#1b2333">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://krystion.github.io/snakes-on-the-track/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Snakes on the Track">
+<meta property="og:title" content="Snakes on the Track: a mine-cart typing game for kids">
+<meta property="og:description" content="Ride a mine cart through 4 worlds and zap silly snakes by typing. Starts with just F and J. Made for poidh bounty #1573.">
+<meta property="og:url" content="https://krystion.github.io/snakes-on-the-track/">
+<meta property="og:image" content="https://krystion.github.io/snakes-on-the-track/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cartoon snake carrying the word sun slithers toward a red mine cart on a jungle track. Text: Snakes on the Track, made for poidh bounty #1573.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Snakes on the Track: a mine-cart typing game for kids">
+<meta name="twitter:description" content="Ride a mine cart through 4 worlds and zap silly snakes by typing. Made for poidh bounty #1573.">
+<meta name="twitter:image" content="https://krystion.github.io/snakes-on-the-track/og.png">
+<link rel="preload" href="fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Andika-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <canvas id="c" aria-label="Game view"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="fxLayer" aria-hidden="true"></div>
+    <div id="hud" hidden>
+      <div class="hud-l">
+        <div class="pill" id="stopName"></div>
+        <div id="dots"></div>
+      </div>
+      <div class="hud-c" id="bossBar" hidden>
+        <span id="bossName"></span>
+        <div class="bar"><i id="bossHp"></i></div>
+      </div>
+      <div class="hud-r">
+        <div class="pill gem" id="gems"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/></svg><b>0</b></div>
+        <div id="shields" aria-label="Shields"></div>
+        <button class="icon" id="btnVoice" title="Read aloud (grown-ups can change this)" aria-label="Read aloud"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button class="icon" id="btnPause" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button>
+      </div>
+    </div>
+    <div id="combo" aria-live="polite"></div>
+    <div id="fade"></div>
+
+    <section id="scrTitle" class="screen title">
+      <div class="title-in">
+        <h1 class="logo"><span class="l1">Snakes</span><span class="l2">on the</span><span class="l3">Track</span></h1>
+        <p class="sub">A mine-cart typing adventure for little hands</p>
+        <div class="who">
+          <div class="who-h">Who is playing?</div>
+          <div id="players" class="chips"></div>
+          <form id="newPlayer" class="newp" autocomplete="off">
+            <input id="newName" maxlength="14" placeholder="Type your name" aria-label="Your name">
+            <button class="btn small" type="submit">Add</button>
+          </form>
+        </div>
+        <button id="btnPlay" class="btn big yellow">Play</button>
+        <div class="foot">
+          <button id="btnGrown" class="link" type="button">Grown-ups</button>
+          <span>·</span>
+          <a href="https://poidh.xyz/base/bounty/1573" target="_blank" rel="noopener">Made for poidh bounty #1573</a>
+          <span>·</span>
+          <a href="https://github.com/krystion/snakes-on-the-track" target="_blank" rel="noopener">Open source</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrMap" class="screen map" hidden>
+      <header class="mapbar">
+        <button id="mapBack" class="btn small ghost" aria-label="Back to the start">Start</button>
+        <div class="who-name" id="mapName"></div>
+        <div class="pill star" id="mapStars"></div>
+        <div class="pill gem" id="mapGems"></div>
+        <button class="btn small ghost" id="mapGrown">Grown-ups</button>
+      </header>
+      <div class="mapscroll" id="mapScroll">
+        <div class="extras">
+          <button class="btn mode green" id="btnFree"><b>Free ride</b><span>Endless snakes with all your letters</span></button>
+          <button class="btn mode blue" id="btnMine"><b>My words</b><span id="mineSub">Spelling words from a grown-up</span></button>
+        </div>
+        <div class="paints"><span class="paints-h">Cart paint</span><div id="paints"></div></div>
+        <div id="path"></div>
+      </div>
+    </section>
+
+    <section id="scrIntro" class="screen intro" hidden>
+      <div class="panel">
+        <div class="kicker" id="inKicker"></div>
+        <h2 id="inTitle"></h2>
+        <div class="newkeys" id="inKeys"></div>
+        <p id="inTip"></p>
+        <button class="btn big yellow" id="inGo"></button>
+      </div>
+    </section>
+
+    <section id="scrPause" class="screen pause" hidden>
+      <div class="panel">
+        <h2>Paused</h2>
+        <button id="psResume" class="btn big yellow">Keep going</button>
+        <button id="psRestart" class="btn">Start this ride again</button>
+        <button id="psMap" class="btn">Back to the map</button>
+        <div class="toggles" id="psToggles"></div>
+      </div>
+    </section>
+
+    <section id="scrResults" class="screen results" hidden>
+      <div class="panel">
+        <div class="stars" id="rsStars"></div>
+        <h2 id="rsTitle"></h2>
+        <p id="rsSub"></p>
+        <div class="stats" id="rsStats"></div>
+        <div class="rs-extra" id="rsExtra"></div>
+        <div class="row">
+          <button id="rsMap" class="btn">Map</button>
+          <button id="rsAgain" class="btn">Again</button>
+          <button id="rsNext" class="btn big yellow">Next stop</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scrGrown" class="screen grown" hidden>
+      <div class="panel gate" id="gate">
+        <h2>Grown-ups only</h2>
+        <p>What is <b id="gateQ"></b>?</p>
+        <form id="gateForm" autocomplete="off">
+          <input id="gateA" inputmode="numeric" aria-label="Answer">
+          <button class="btn small" type="submit">OK</button>
+        </form>
+        <button class="btn ghost small" id="gateBack" type="button">Back</button>
+      </div>
+      <div class="gpanel" id="gpanel" hidden>
+        <header>
+          <h2>For grown-ups</h2>
+          <nav id="tabs">
+            <button data-tab="progress" class="tab on">Progress</button>
+            <button data-tab="settings" class="tab">Settings</button>
+            <button data-tab="words" class="tab">My words</button>
+            <button data-tab="players" class="tab">Players</button>
+            <button data-tab="about" class="tab">About</button>
+          </nav>
+          <button class="btn small yellow" id="gClose">Done</button>
+        </header>
+        <div class="tabbody" id="tabBody"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="deck" hidden>
+    <div class="hint" id="hint"></div>
+    <div class="deckrow">
+      <svg id="handL" class="hand" viewBox="0 0 120 130" aria-hidden="true"></svg>
+      <div id="kb"></div>
+      <svg id="handR" class="hand" viewBox="0 0 120 130" aria-hidden="true"></svg>
+    </div>
+  </div>
+</div>
+<noscript><p class="nojs">This game needs JavaScript turned on.</p></noscript>
+<script type="module" src="js/game.js"></script>
+</body>
 </html>

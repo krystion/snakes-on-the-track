@@ -1,0 +1,205 @@
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const BASE = process.env.BASE || 'http://localhost:8080/';
+const OUT = process.env.OUT || 'shots';
+mkdirSync(OUT, { recursive: true });
+
+const errors = [];
+const log = [];
+const browser = await chromium.launch({
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+});
+
+function watch(page, tag) {
+  page.on('console', m => {
+    if (m.type() === 'error' || m.type() === 'warning') errors.push(`[${tag}] ${m.type()}: ${m.text()}`);
+  });
+  page.on('pageerror', e => errors.push(`[${tag}] pageerror: ${e.message}\n${e.stack || ''}`));
+  page.on('requestfailed', r => errors.push(`[${tag}] requestfailed: ${r.url()} ${r.failure() && r.failure().errorText}`));
+}
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const st = page => page.evaluate(() => window.__sott.state());
+
+async function waitFor(page, fn, ms = 30000, what = '') {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const s = await st(page);
+    if (fn(s)) return s;
+    await wait(150);
+  }
+  const s = await st(page);
+  errors.push(`timeout waiting for ${what}: ${JSON.stringify(s).slice(0, 400)}`);
+  return s;
+}
+
+async function shot(page, name) {
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+  log.push(`shot ${name}`);
+}
+
+async function typeLock(page, n = 1) {
+  for (let i = 0; i < n; i++) {
+    const s = await st(page);
+    const e = s.entries.find(x => x.text === s.lock);
+    if (!e) return;
+    const ch = e.text[e.typed];
+    await page.keyboard.press(ch === ' ' ? 'Space' : ch);
+    await wait(120);
+  }
+}
+
+async function playThrough(page, maxMs = 90000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < maxMs) {
+    const s = await st(page);
+    if (s.state === 'results') return s;
+    if (s.lock) await typeLock(page, 1);
+    else await wait(120);
+  }
+  errors.push('playThrough timeout');
+  return st(page);
+}
+
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  watch(page, 'desktop');
+  const t0 = Date.now();
+  await page.goto(BASE + '?test=1', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__sott, null, { timeout: 30000 });
+  await wait(2500);
+  log.push(`boot ${Date.now() - t0}ms`);
+  const fps = await page.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(); const f = () => { n++; if (performance.now() - t < 2000) requestAnimationFrame(f); else r(n / 2); }; requestAnimationFrame(f); }));
+  log.push(`fps title ${fps}`);
+  await shot(page, '01-title');
+
+  await page.evaluate(() => { window.__sott.seedPlayer(); window.__sott.toMap(); });
+  await wait(1200);
+  await shot(page, '02-map');
+
+  await page.evaluate(() => window.__sott.startStop(0));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro');
+  await wait(1200);
+  await shot(page, '03-intro-fj');
+  await page.keyboard.press('f');
+  await waitFor(page, s => s.lock, 30000, 'first lock');
+  await wait(600);
+  await shot(page, '04-play-fj');
+  const r1 = await playThrough(page, 120000);
+  await wait(1500);
+  log.push(`stop1 result ${JSON.stringify(r1.stats)}`);
+  await shot(page, '05-results');
+
+  await page.evaluate(() => window.__sott.startStop(6));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro 7');
+  await page.keyboard.press('e');
+  let s = await waitFor(page, s => s.entries.filter(e => e.state === 'go').length >= 2 || (s.lock && s.lock.length > 2), 60000, 'two snakes');
+  await page.evaluate(() => window.__sott.speed(1));
+  await wait(1800);
+  await page.evaluate(() => window.__sott.freeze(true));
+  await typeLock(page, 1);
+  await wait(400);
+  await shot(page, '06-play-ei');
+  await page.evaluate(() => window.__sott.freeze(false));
+
+  await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 13 }));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro 14');
+  await page.keyboard.press('c');
+  await waitFor(page, s => s.entries.some(e => e.state === 'go' && e.text.length >= 3) && s.lock && s.lock.length >= 3, 90000, 'word snake');
+  await wait(1500);
+  await page.evaluate(() => window.__sott.freeze(true));
+  await typeLock(page, 2);
+  await wait(400);
+  await shot(page, '07-play-snow');
+  await page.evaluate(() => window.__sott.freeze(false));
+
+  await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 5 }));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro boss');
+  await page.keyboard.press('Space');
+  await page.evaluate(() => window.__sott.speed(2));
+  const t1 = Date.now();
+  while (Date.now() - t1 < 60000) {
+    const x = await st(page);
+    if (x.phase === 'boss' && x.entries.some(e => e.text && e.text.length > 1)) break;
+    if (x.lock) await typeLock(page, 1); else await wait(120);
+  }
+  await page.evaluate(() => window.__sott.speed(1));
+  await wait(1200);
+  await page.evaluate(() => window.__sott.freeze(true));
+  await typeLock(page, 1);
+  await wait(400);
+  await shot(page, '08-boss');
+  await page.evaluate(() => window.__sott.freeze(false));
+  const r2 = await playThrough(page, 120000);
+  await wait(1500);
+  log.push(`boss result ${JSON.stringify(r2.stats)}`);
+  await shot(page, '09-boss-results');
+
+  await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 18 }));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro lava');
+  await page.keyboard.press('Space');
+  await waitFor(page, s => s.lock && s.lock.includes(' '), 60000, 'phrase');
+  await wait(1500);
+  await page.evaluate(() => window.__sott.freeze(true));
+  await typeLock(page, 3);
+  await wait(400);
+  await shot(page, '10-play-lava');
+  await page.evaluate(() => window.__sott.freeze(false));
+
+  await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 9 }));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro canyon');
+  await page.keyboard.press('o');
+  await waitFor(page, s => s.lock, 60000, 'canyon lock');
+  await wait(2200);
+  await page.evaluate(() => window.__sott.freeze(true));
+  await page.keyboard.press('x');
+  await wait(150);
+  await shot(page, '11-play-canyon-miss');
+  await page.evaluate(() => window.__sott.freeze(false));
+
+  await page.evaluate(() => window.__sott.grown('progress'));
+  await wait(600);
+  await shot(page, '12-grown-progress');
+  await page.evaluate(() => window.__sott.grown('settings'));
+  await wait(300);
+  await shot(page, '13-grown-settings');
+  await ctx.close();
+}
+
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  watch(page, 'mobile');
+  await page.goto(BASE + '?test=1', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__sott, null, { timeout: 30000 });
+  await wait(2000);
+  await shot(page, '20-mobile-title');
+  await page.evaluate(() => window.__sott.startStop(1));
+  await waitFor(page, s => s.state === 'intro', 20000, 'm intro');
+  await page.evaluate(() => window.__sott.begin());
+  await waitFor(page, s => s.lock, 30000, 'm lock');
+  await wait(1500);
+  await shot(page, '21-mobile-play');
+  await ctx.close();
+}
+
+{
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 630 } });
+  const page = await ctx.newPage();
+  watch(page, 'og');
+  await page.goto(BASE + '?test=1&og=1', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__sott, null, { timeout: 30000 });
+  await wait(1500);
+  await page.evaluate(() => window.__sott.og());
+  await wait(1500);
+  await shot(page, 'og');
+  await ctx.close();
+}
+
+await browser.close();
+writeFileSync(`${OUT}/log.txt`, log.join('\n') + '\n\nERRORS:\n' + errors.join('\n'));
+console.log(log.join('\n'));
+console.log('errors:', errors.length);
+for (const e of errors) console.log(e);
