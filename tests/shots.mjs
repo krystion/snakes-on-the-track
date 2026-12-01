@@ -178,6 +178,26 @@ async function advanceUntil(page, pred, maxMs = 90000, what = '') {
   await shot(page, '11-play-canyon-miss');
   await page.evaluate(() => window.__sott.freeze(false));
 
+  await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 15 }));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro every letter');
+  await page.keyboard.press('Space');
+  await advanceUntil(page, s => s.entries.filter(e => e.state === 'go').length >= 3 && s.lock && s.entries.some(e => e.text === s.lock && e.typed === 0 && e.state === 'go'), 120000, 'three snakes');
+  await wait(1400);
+  await page.evaluate(() => window.__sott.freeze(true));
+  await typeLock(page, 2);
+  await wait(60);
+  await shot(page, '14-claim');
+  await wait(500);
+  await shot(page, '15-claim-b');
+  await page.evaluate(() => window.__sott.freeze(false));
+
+  await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 13 }));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro power');
+  await page.keyboard.press('c');
+  const pw = await advanceUntil(page, s => s.entries.some(e => e.power && e.state === 'go'), 120000, 'power snake');
+  await wait(1200);
+  await shot(page, '16-power');
+
   await page.evaluate(() => window.__sott.grown('progress'));
   await wait(600);
   await shot(page, '12-grown-progress');

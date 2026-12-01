@@ -114,6 +114,13 @@ a { color: inherit; }
 .lbl .sp { display: inline-block; width: .7em; height: .5em; border: 3px solid currentColor; border-top: 0; border-radius: 0 0 6px 6px; vertical-align: baseline; margin: 0 .12em; }
 .lbl .n.sp { border-color: var(--ink); background: var(--yellow); }
 .lbl.boss { font-size: 42px; padding: 4px 16px 6px; }
+.lbl.power { background: #fff3c4; }
+.lbl.power::after { background: #fff3c4; }
+.lbl .pw { display: inline-grid; place-items: center; width: 1.05em; height: 1.05em; border-radius: 50%; border: 3px solid var(--ink); vertical-align: -0.12em; margin-right: .25em; }
+.lbl .pw svg { width: 72%; height: 72%; }
+.lbl .pw-freeze { background: #1cb0f6; }
+.lbl .pw-shield { background: #1b2333; }
+.lbl .pw-rainbow { background: #fff; }
 .lbl.wob { animation: wob .3s; }
 @keyframes wob { 0%, 100% { margin-left: 0; } 25% { margin-left: -8px; } 75% { margin-left: 8px; } }
 

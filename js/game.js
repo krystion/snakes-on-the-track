@@ -24,6 +24,12 @@ const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 
 const STAR_OFF = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.3 3.6 1.5-7.1L1.8 9.2l7.2-.8z" fill="#d6dce6" stroke="#1b2333" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 const SHIELD_SVG = '<svg viewBox="0 0 34 38"><path d="M17 2l13 5v10c0 9-6 15-13 19C10 32 4 26 4 17V7z" fill="#1cb0f6" stroke="#1b2333" stroke-width="3" stroke-linejoin="round"/><path d="M17 9v20M10 15h14" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/></svg>';
 const WORLD_COLOR = ['#3fae47', '#e8873a', '#3a9be0', '#e8483b'];
+const POWERS = ['freeze', 'shield', 'rainbow'];
+const POWER_ICON = {
+  freeze: '<svg viewBox="0 0 24 24"><g stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5 12 6l2.5-1.5M9.5 19.5 12 18l2.5 1.5"/></g></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 2.5l8 3.2v6c0 5.3-3.6 8.6-8 10.3-4.4-1.7-8-5-8-10.3v-6z" fill="#fff"/><path d="M12 7v10M8 11h8" stroke="#1cb0f6" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  rainbow: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M3 18a9 9 0 0 1 18 0" stroke="#ff4b4b"/><path d="M6 18a6 6 0 0 1 12 0" stroke="#ffd23f"/><path d="M9 18a3 3 0 0 1 6 0" stroke="#58cc02"/></svg>',
+};
 
 const data = load();
 const sound = new Sound();
@@ -294,7 +300,8 @@ function refreshLabel(e) {
   if (!e.label) return;
   const key = e.text + '|' + e.typed;
   if (key !== e.labelKey) {
-    e.label.innerHTML = labelHtml(e.text, e.typed);
+    e.label.innerHTML = (e.power ? `<span class="pw pw-${e.power}">${POWER_ICON[e.power]}</span>` : '') + labelHtml(e.text, e.typed);
+    e.label.classList.toggle('power', !!e.power);
     e.labelKey = key;
     e.lw = e.label.offsetWidth;
     e.lh = e.label.offsetHeight;
@@ -481,7 +488,12 @@ class Ride {
     let delay = 0;
     const n = texts.length;
     texts.forEach((text, k) => {
-      const e = this.makeEntry(text, k, n, atS, o);
+      let power = null;
+      if (!o.baby && (this.kind !== 'stop' || this.index >= 2)) {
+        this.powerCount = (this.powerCount || 0) + 1;
+        if (this.powerCount % 6 === 4) power = POWERS[(this.powersGiven = (this.powersGiven || 0) + 1) % POWERS.length];
+      }
+      const e = this.makeEntry(text, k, n, atS, { ...o, power });
       e.delay = delay;
       delay += e.T * (n > 2 ? 0.42 : 0.5) + 0.4;
       this.entries.push(e);
@@ -497,8 +509,8 @@ class Ride {
     const start = fs.p.clone().addScaledVector(fs.side, lat);
     const fe = scene.trackFrame(atS + 3.4);
     const end = fe.p.clone().addScaledVector(fe.side, lat * 0.12);
-    const cols = this.world.snakes[Math.floor(r() * this.world.snakes.length)];
-    const hat = this.world.hats[Math.floor(r() * this.world.hats.length)];
+    const cols = o.power ? [0xffd23f, 0xff8a00] : this.world.snakes[Math.floor(r() * this.world.snakes.length)];
+    const hat = o.power ? 'none' : this.world.hats[Math.floor(r() * this.world.hats.length)];
     const small = !!o.baby;
     const snake = new Snake(scene.stage, {
       colors: cols, hat, grumpy: r() < 0.45,
@@ -514,7 +526,7 @@ class Ride {
     const kinds = this.world.id === 'jungle' || this.world.id === 'snow' ? ['hole', 'drop', 'hole'] : ['hole', 'hole', 'drop'];
     const e = {
       text, typed: 0, p: 0, T, snake, start, end, state: 'wait', t: 0, delay: 0,
-      emerge: kinds[Math.floor(r() * kinds.length)], label: null, baby: small,
+      emerge: kinds[Math.floor(r() * kinds.length)], label: null, baby: small, power: o.power || null,
     };
     snake.group.visible = false;
     return e;
@@ -553,7 +565,7 @@ class Ride {
   }
 
   key(k) {
-    if (this.phase !== 'ambush' && this.phase !== 'boss') {
+    if (this.phase !== 'ambush' && this.phase !== 'boss' && this.phase !== 'roll') {
       return;
     }
     const t = this.lock;
@@ -641,6 +653,47 @@ class Ride {
     if (this.lock === e) this.setLock(null);
     if (this.kind === 'stop' || this.kind === 'custom') hudDots(this.total, this.stats.zapped);
     else hudFree(this);
+    if (e.power) this.applyPower(e, pt);
+  }
+
+  applyPower(e, pt) {
+    if (e.power === 'freeze') {
+      this.freezeT = 5;
+      combo('Freeze! Snakes stop for 5 seconds');
+      sound.say('Freeze!');
+      [1568, 1319, 1175, 988, 784].forEach((f, i) => sound.tone(f, 0.18, 'sine', 0.08, null, i * 0.06));
+      for (const x of this.entries) {
+        if (x.state === 'go' || x.state === 'emerge' || x.state === 'boss') {
+          x.snake.setFrozen(true);
+          scene.particles.burst(x.snake.headWorld(new THREE.Vector3()), 14, [0xbfe9ff, 0xffffff, 0x7fd0ff], { speed: 2.5, up: 1, size: 0.22, gravity: 1 });
+        }
+      }
+    } else if (e.power === 'shield') {
+      if (this.shields < this.maxShields) {
+        this.shields++;
+        hudShields(this.shields, this.maxShields, this.shields - 1);
+        combo('Extra shield!');
+      } else {
+        this.stats.gems += 5;
+        hudGems(player.gems + this.stats.gems);
+        combo('Shields full: +5 gems!');
+      }
+      sound.cheer();
+      sound.say('Extra shield!');
+    } else if (e.power === 'rainbow') {
+      combo('Rainbow zap!');
+      sound.say('Rainbow zap!');
+      const cols = [0xff4b4b, 0xff9f1a, 0xffd23f, 0x58cc02, 0x1cb0f6, 0xb07bff];
+      let i = 0;
+      for (const x of this.entries.slice()) {
+        if (x === e || x.boss || !(x.state === 'go' || x.state === 'emerge')) continue;
+        const h = x.snake.headWorld(new THREE.Vector3());
+        scene.zap(h, cols[i % cols.length], 0.08);
+        i++;
+        this.defeat(x);
+      }
+      [523, 659, 784, 1047, 1319].forEach((f, k) => sound.tone(f, 0.12, 'square', 0.07, null, k * 0.05));
+    }
   }
 
   bonk(e) {
@@ -707,7 +760,7 @@ class Ride {
         e.t = 0;
       }
     } else if (e.state === 'go') {
-      if (!frozen && this.phase !== 'over') {
+      if (!frozen && this.phase !== 'over' && !(this.freezeT > 0)) {
         const slow = this.lock === e && e.typed > 0 ? 0.75 : 1;
         e.p += (dt / e.T) * slow;
       }
@@ -745,7 +798,11 @@ class Ride {
 
   update(dt) {
     this.stats.time += dt;
-    if (this.lock && (this.phase === 'ambush' || this.phase === 'boss')) this.stats.typeTime += dt;
+    if (this.lock && (this.phase === 'ambush' || this.phase === 'boss' || this.phase === 'roll')) this.stats.typeTime += dt;
+    if (this.freezeT > 0) {
+      this.freezeT -= dt;
+      if (this.freezeT <= 0) for (const x of this.entries) x.snake.setFrozen(false);
+    }
     if (this.phase === 'roll' || this.phase === 'finale') {
       const rem = this.goal - this.s;
       const vmax = this.phase === 'finale' ? 13 : 11;
@@ -776,7 +833,7 @@ class Ride {
     }
     for (const e of this.entries) this.updateEntry(e, dt);
     this.cleanup();
-    if (this.phase === 'ambush' || this.phase === 'boss') this.pickLock();
+    if (this.phase === 'ambush' || this.phase === 'boss' || (this.phase === 'roll' && this.entries.length)) this.pickLock();
     scene.speed = this.v;
     scene.setCamera(this.s, dt, { lookUp: this.phase === 'boss' ? 0.9 : 0 });
   }
@@ -1036,7 +1093,7 @@ function buildTitleScene() {
   poses.forEach(([d, lat, ci], i) => {
     const f = scene.trackFrame(S + d);
     const sn = new Snake(scene.stage, {
-      colors: WORLDS[0].snakes[ci], hat: ['flower', 'none', 'leaf'][i], grumpy: i === 1, radius: 0.32, length: 4.6, raise: 1.1,
+      colors: WORLDS[0].snakes[ci], hat: ['flower', 'none', 'leaf'][i], grumpy: i === 1, radius: 0.36, length: 5, raise: 1.1,
     });
     sn.pos.copy(f.p.clone().addScaledVector(f.side, lat));
     const to = scene.trackFrame(S + 2).p;
@@ -1648,6 +1705,7 @@ function frame(now) {
   last = now;
   if (document.hidden) return;
   dt *= timeScale;
+  scene.cart.visible = !!ride || OG;
   if (ride && state === 'play') ride.update(dt);
   else if (ride && (state === 'intro' || state === 'results')) ride.idle(dt);
   else if (ride && (state === 'pause' || state === 'grown')) scene.setCamera(ride.s, 0);
@@ -1700,7 +1758,7 @@ function boot() {
       state: () => ({
         state, phase: ride && ride.phase, s: ride && ride.s, lock: ride && ride.lock && ride.lock.text,
         gi: ride && ride.gi, groups: ride && ride.groups && ride.groups.length, goal: ride && ride.goal, v: ride && ride.v,
-        entries: ride ? ride.entries.map(e => ({ text: e.text, typed: e.typed, state: e.state, p: +e.p.toFixed(2) })) : [],
+        entries: ride && ride.entries ? ride.entries.map(e => ({ text: e.text, typed: e.typed, state: e.state, p: +(e.p || 0).toFixed(2), power: e.power || null })) : [],
         stats: ride && ride.stats, shields: ride && ride.shields,
       }),
       player: () => player,

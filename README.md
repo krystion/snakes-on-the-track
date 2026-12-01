@@ -20,6 +20,7 @@ Made for [poidh bounty #1573](https://poidh.xyz/base/bounty/1573), "Build a snak
 ## Things kids like
 
 - A boss at the end of every world: Bo the Big Boa, Sandy the Sidewinder, Icicle Ida and Queen Cleo the Cobra. Each word knocks a gem off the boss's crown; halfway through it sends baby snakes. Beat a boss and it shrinks down and rides in your cart for the rest of the game.
+- Golden snakes carry power-ups: **Freeze** (every snake stops for 5 seconds), **Extra shield** and **Rainbow zap** (poofs every snake on screen).
 - Snakes drop from trees and burst out of the ground, wear cowboy hats in the canyon and beanies in the snow, blink, flick their tongues and keep their eyes on you.
 - Rising zap notes for every letter, a poof and a cheer for every snake, streaks ("5 in a row!"), gems to spend on cart paint, 1 to 3 stars per stop and a little tune for each world.
 - **Free ride:** endless snakes with every letter learned so far, through all four worlds.

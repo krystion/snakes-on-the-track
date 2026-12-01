@@ -144,7 +144,7 @@ export class Snake {
     const idx = [];
     const c1 = new THREE.Color(this.colors[0]);
     const c2 = new THREE.Color(this.colors[1]);
-    const belly = lighten(this.colors[0], 0.55);
+    const belly = lighten(this.colors[0], this.boss ? 0.28 : 0.42);
     const bandLen = this.L / (this.boss ? 9 : 7);
     for (let i = 0; i <= M; i++) {
       const s = (i / M) * this.L;
@@ -184,6 +184,7 @@ export class Snake {
     const R = this.R;
     const h = new THREE.Group();
     const skin = toonMat(this.colors[0]);
+    this.skin = skin;
     const head = mesh(sphere(), skin, 0, 0, R * 0.2, R * 1.45, R * 1.18, R * 1.6);
     const out = mesh(sphere(), outlineMat, 0, 0, R * 0.2, R * 1.45 + R * 0.14, R * 1.18 + R * 0.14, R * 1.6 + R * 0.14);
     h.add(head, out);
@@ -266,7 +267,16 @@ export class Snake {
     return Math.max(0.06, 1 - Math.pow((f - 0.5) / 0.5, 1.25) * 0.94);
   }
 
+  setFrozen(b) {
+    for (const m of [this.body.material, this.skin]) {
+      m.emissive.set(b ? 0x3d9bff : 0x000000);
+      m.emissiveIntensity = b ? 0.6 : 1;
+    }
+    this.frozenLook = b;
+  }
+
   update(dt, ground, camPos) {
+    if (this.frozenLook) dt *= 0.12;
     this.time += dt;
     this.phase += dt * this.wiggle;
     const R = this.R * this.scaleAll;

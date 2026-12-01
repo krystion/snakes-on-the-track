@@ -345,7 +345,7 @@ export class Scene3D {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.fov = w / h < 0.9 ? 72 : 62;
-    this.cart.position.y = w / h < 0.9 ? -0.2 : 0;
+    this.cart.position.y = w / h < 0.9 ? -0.32 : 0;
     this.camera.updateProjectionMatrix();
   }
 
@@ -357,19 +357,17 @@ export class Scene3D {
     const Z = -2.3;
     this.zapZ = Z;
     const front = new THREE.Mesh(new THREE.BoxGeometry(7, 1.3, 0.12), this.cartPaint);
-    front.position.set(0, -1.5, Z);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.1, 0.28), rim);
-    lip.position.set(0, -0.84, Z);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(7, 0.08, 0.14), metal);
-    band.position.set(0, -1.07, Z + 0.06);
-    cart.add(front, lip, band);
-    for (const x of [-2.2, -1.1, 1.1, 2.2]) {
-      const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), metal);
-      rivet.position.set(x, -0.95, Z + 0.07);
+    front.position.set(0, -1.62, Z);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.09, 0.26), rim);
+    lip.position.set(0, -0.97, Z);
+    cart.add(front, lip);
+    for (const x of [-2.4, -1.25, 1.25, 2.4]) {
+      const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), metal);
+      rivet.position.set(x, -1.08, Z + 0.07);
       cart.add(rivet);
     }
     const zap = new THREE.Group();
-    zap.position.set(0, -0.8, Z);
+    zap.position.set(0, -0.93, Z);
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.1, 14), metal);
     base.position.y = 0.02;
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.5, 12), toonMat(0xffc928));
@@ -396,7 +394,7 @@ export class Scene3D {
 
   setPets(list) {
     while (this.pets.children.length) this.pets.remove(this.pets.children[0]);
-    const spots = [[-1.2, -0.79, -2.3], [1.2, -0.79, -2.3], [-2.1, -0.79, -2.3], [2.1, -0.79, -2.3]];
+    const spots = [[-1.25, -0.92, -2.3], [1.25, -0.92, -2.3], [-2.15, -0.92, -2.3], [2.15, -0.92, -2.3]];
     list.slice(0, 4).forEach((p, i) => {
       const pet = makePet(p.colors, true);
       pet.position.set(...spots[i]);
@@ -807,7 +805,7 @@ export class Scene3D {
     }
     cam.updateMatrixWorld();
     this.pets.children.forEach(pet => {
-      pet.position.y = -0.79 + Math.abs(Math.sin(this.time * 3 + pet.userData.phase)) * 0.05;
+      pet.position.y = -0.92 + Math.abs(Math.sin(this.time * 3 + pet.userData.phase)) * 0.05;
       pet.userData.head.rotation.z = Math.sin(this.time * 2 + pet.userData.phase) * 0.15;
     });
   }
