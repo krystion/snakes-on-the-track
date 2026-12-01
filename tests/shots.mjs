@@ -52,13 +52,40 @@ async function typeLock(page, n = 1) {
 
 async function playThrough(page, maxMs = 90000) {
   const t0 = Date.now();
+  await page.evaluate(() => window.__sott.speed(3));
+  let lastLog = 0;
   while (Date.now() - t0 < maxMs) {
     const s = await st(page);
-    if (s.state === 'results') return s;
+    if (s.state === 'results') {
+      await page.evaluate(() => window.__sott.speed(1));
+      return s;
+    }
+    if (Date.now() - lastLog > 15000) {
+      lastLog = Date.now();
+      log.push(`  progress ${JSON.stringify({ phase: s.phase, gi: s.gi, groups: s.groups, s: s.s && +s.s.toFixed(1), goal: s.goal, lock: s.lock, n: s.entries.length })}`);
+    }
     if (s.lock) await typeLock(page, 1);
-    else await wait(120);
+    else await wait(100);
   }
+  await page.evaluate(() => window.__sott.speed(1));
   errors.push('playThrough timeout');
+  return st(page);
+}
+
+async function advanceUntil(page, pred, maxMs = 90000, what = '') {
+  const t0 = Date.now();
+  await page.evaluate(() => window.__sott.speed(2));
+  while (Date.now() - t0 < maxMs) {
+    const s = await st(page);
+    if (pred(s)) {
+      await page.evaluate(() => window.__sott.speed(1));
+      return s;
+    }
+    if (s.lock) await typeLock(page, 1);
+    else await wait(100);
+  }
+  await page.evaluate(() => window.__sott.speed(1));
+  errors.push(`advanceUntil timeout: ${what}`);
   return st(page);
 }
 
@@ -95,9 +122,8 @@ async function playThrough(page, maxMs = 90000) {
   await page.evaluate(() => window.__sott.startStop(6));
   await waitFor(page, s => s.state === 'intro', 20000, 'intro 7');
   await page.keyboard.press('e');
-  let s = await waitFor(page, s => s.entries.filter(e => e.state === 'go').length >= 2 || (s.lock && s.lock.length > 2), 60000, 'two snakes');
-  await page.evaluate(() => window.__sott.speed(1));
-  await wait(1800);
+  await advanceUntil(page, s => s.lock && s.lock.length >= 3 && s.entries.filter(e => e.state === 'go').length >= 2, 90000, 'two word snakes');
+  await wait(1600);
   await page.evaluate(() => window.__sott.freeze(true));
   await typeLock(page, 1);
   await wait(400);
@@ -107,7 +133,7 @@ async function playThrough(page, maxMs = 90000) {
   await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 13 }));
   await waitFor(page, s => s.state === 'intro', 20000, 'intro 14');
   await page.keyboard.press('c');
-  await waitFor(page, s => s.entries.some(e => e.state === 'go' && e.text.length >= 3) && s.lock && s.lock.length >= 3, 90000, 'word snake');
+  await advanceUntil(page, s => s.lock && s.lock.length >= 4, 90000, 'word snake');
   await wait(1500);
   await page.evaluate(() => window.__sott.freeze(true));
   await typeLock(page, 2);
@@ -118,15 +144,8 @@ async function playThrough(page, maxMs = 90000) {
   await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 5 }));
   await waitFor(page, s => s.state === 'intro', 20000, 'intro boss');
   await page.keyboard.press('Space');
-  await page.evaluate(() => window.__sott.speed(2));
-  const t1 = Date.now();
-  while (Date.now() - t1 < 60000) {
-    const x = await st(page);
-    if (x.phase === 'boss' && x.entries.some(e => e.text && e.text.length > 1)) break;
-    if (x.lock) await typeLock(page, 1); else await wait(120);
-  }
-  await page.evaluate(() => window.__sott.speed(1));
-  await wait(1200);
+  await advanceUntil(page, x => x.phase === 'boss' && x.entries.some(e => e.text && e.text.length > 1 && e.state === 'boss'), 90000, 'boss word');
+  await wait(2500);
   await page.evaluate(() => window.__sott.freeze(true));
   await typeLock(page, 1);
   await wait(400);
@@ -140,7 +159,7 @@ async function playThrough(page, maxMs = 90000) {
   await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 18 }));
   await waitFor(page, s => s.state === 'intro', 20000, 'intro lava');
   await page.keyboard.press('Space');
-  await waitFor(page, s => s.lock && s.lock.includes(' '), 60000, 'phrase');
+  await advanceUntil(page, s => s.lock && s.lock.includes(' ') && s.entries.some(e => e.text === s.lock && e.state === 'go' && e.typed === 0), 60000, 'phrase');
   await wait(1500);
   await page.evaluate(() => window.__sott.freeze(true));
   await typeLock(page, 3);

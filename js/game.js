@@ -490,7 +490,7 @@ class Ride {
 
   makeEntry(text, k, n, atS, o = {}) {
     const r = this.r;
-    const ahead = (o.ahead ?? 20) + k * 3.2 + r() * 4;
+    const ahead = (o.ahead ?? 15.5) + k * 2.8 + r() * 3;
     const fs = scene.trackFrame(atS + ahead);
     let lat = n === 1 ? (r() - 0.5) * 4.5 : ((k / (n - 1)) - 0.5) * 8.5 + (r() - 0.5) * 1.5;
     if (o.lat !== undefined) lat = o.lat;
@@ -502,7 +502,7 @@ class Ride {
     const small = !!o.baby;
     const snake = new Snake(scene.stage, {
       colors: cols, hat, grumpy: r() < 0.45,
-      radius: small ? 0.22 : 0.3, length: small ? 3 : 4.2 + Math.min(2, text.length * 0.25),
+      radius: small ? 0.27 : 0.38, length: small ? 3.4 : 5 + Math.min(2.4, text.length * 0.3),
       raise: 0.7, amp: 0.38,
     });
     snake.sink = 5;
@@ -839,16 +839,16 @@ class Ride {
     const b = BOSSES[this.stop.boss];
     this.bossI = 0;
     this.bossHp = this.bossWords.length;
-    const fs = scene.trackFrame(this.s + 25);
-    const fe = scene.trackFrame(this.s + 6.5);
+    const fs = scene.trackFrame(this.s + 19);
+    const fe = scene.trackFrame(this.s + 7);
     const sn = new Snake(scene.stage, {
-      colors: b.colors, radius: 0.78, length: 12, segments: 40, hat: 'crown', boss: true, grumpy: true, raise: 1.0, amp: 0.9,
+      colors: b.colors, radius: 1.05, length: 15, segments: 44, hat: 'crown', boss: true, grumpy: true, raise: 1.05, amp: 1.1,
     });
     const crownGems = sn.hat.userData.gems;
     crownGems.forEach((g, i) => { g.visible = i < this.bossHp; });
     sn.pos.copy(fs.p);
     sn.dir.copy(fe.p.clone().sub(fs.p).setY(0).normalize());
-    sn.sink = 14;
+    sn.sink = 18;
     const e = {
       text: '', typed: 0, p: 0, T: 10, snake: sn, start: fs.p.clone(), end: fe.p.clone(), state: 'rise', t: 0, boss: true, label: null,
     };
@@ -884,7 +884,7 @@ class Ride {
     e.t += dt;
     if (e.state === 'rise') {
       const f = clamp(e.t / 1.3, 0, 1);
-      sn.sink = 14 * (1 - (1 - Math.pow(1 - f, 3)));
+      sn.sink = 18 * Math.pow(1 - f, 3);
       if (f >= 1) {
         sn.sink = 0;
         this.setBossWord();
@@ -1006,7 +1006,8 @@ function hudFree(r) {
 function startHud(r) {
   $('hud').hidden = false;
   $('bossBar').hidden = true;
-  $('stopName').textContent = `${r.world.name} · ${r.name}`;
+  $('stopName').innerHTML = `<span class="wn">${esc(r.world.name)} · </span>${esc(r.name)}`;
+  $('shields').innerHTML = '';
   hudGems(player.gems + r.stats.gems);
   hudShields(r.shields, r.maxShields);
   if (r.kind === 'free') hudFree(r);
@@ -1698,6 +1699,7 @@ function boot() {
     window.__sott = {
       state: () => ({
         state, phase: ride && ride.phase, s: ride && ride.s, lock: ride && ride.lock && ride.lock.text,
+        gi: ride && ride.gi, groups: ride && ride.groups && ride.groups.length, goal: ride && ride.goal, v: ride && ride.v,
         entries: ride ? ride.entries.map(e => ({ text: e.text, typed: e.typed, state: e.state, p: +e.p.toFixed(2) })) : [],
         stats: ride && ride.stats, shields: ride && ride.shields,
       }),

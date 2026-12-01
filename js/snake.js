@@ -157,7 +157,7 @@ export class Snake {
         col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
         if (i < M && j < RAD) {
           const a = i * (RAD + 1) + j, b = a + RAD + 1;
-          idx.push(a, b, a + 1, b, b + 1, a + 1);
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
         }
       }
     }

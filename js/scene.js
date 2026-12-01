@@ -345,6 +345,7 @@ export class Scene3D {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.fov = w / h < 0.9 ? 72 : 62;
+    this.cart.position.y = w / h < 0.9 ? -0.2 : 0;
     this.camera.updateProjectionMatrix();
   }
 
@@ -353,43 +354,36 @@ export class Scene3D {
     this.cartPaint = toonMat(0xe8483b);
     const metal = toonMat(0x4a5366);
     const rim = toonMat(0x2f3746);
-    const front = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 0.14), this.cartPaint);
-    front.position.set(0, -1.32, -1.55);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.14, 0.34), rim);
-    lip.position.set(0, -0.86, -1.52);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.1, 0.16), metal);
-    band.position.set(0, -1.1, -1.5);
-    const left = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.9, 2.2), this.cartPaint);
-    left.position.set(-1.3, -1.32, -0.5);
-    const right = left.clone();
-    right.position.x = 1.3;
-    const lipL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 2.3), rim);
-    lipL.position.set(-1.32, -0.86, -0.5);
-    const lipR = lipL.clone();
-    lipR.position.x = 1.32;
-    cart.add(front, lip, band, left, right, lipL, lipR);
-    for (const x of [-0.9, 0.9]) {
-      const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), metal);
-      rivet.position.set(x, -1.1, -1.42);
+    const Z = -2.3;
+    this.zapZ = Z;
+    const front = new THREE.Mesh(new THREE.BoxGeometry(7, 1.3, 0.12), this.cartPaint);
+    front.position.set(0, -1.5, Z);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.1, 0.28), rim);
+    lip.position.set(0, -0.84, Z);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(7, 0.08, 0.14), metal);
+    band.position.set(0, -1.07, Z + 0.06);
+    cart.add(front, lip, band);
+    for (const x of [-2.2, -1.1, 1.1, 2.2]) {
+      const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), metal);
+      rivet.position.set(x, -0.95, Z + 0.07);
       cart.add(rivet);
     }
     const zap = new THREE.Group();
-    zap.position.set(0, -0.72, -1.55);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.2, 12), metal);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.75, 12), toonMat(0xffc928));
-    barrel.rotation.x = -Math.PI / 2 + 0.18;
-    barrel.position.set(0, 0.12, -0.28);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 6, 14), metal);
-    ring.position.set(0, 0.17, -0.58);
-    ring.rotation.x = 0.18;
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshBasicMaterial({ color: 0x9ff3ff }));
-    tip.position.set(0, 0.19, -0.68);
+    zap.position.set(0, -0.8, Z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.1, 14), metal);
+    base.position.y = 0.02;
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.5, 12), toonMat(0xffc928));
+    barrel.rotation.x = -Math.PI / 2 + 0.12;
+    barrel.position.set(0, 0.11, -0.22);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.022, 6, 14), metal);
+    ring.position.set(0, 0.14, -0.4);
+    ring.rotation.x = 0.12;
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 8), new THREE.MeshBasicMaterial({ color: 0x9ff3ff }));
+    tip.position.set(0, 0.15, -0.48);
     zap.add(base, barrel, ring, tip);
-    zap.rotation.x = 0.0;
     cart.add(zap);
     this.zapper = zap;
     this.muzzle = tip;
-    cart.position.set(0, 0.26, 0);
     this.cart = cart;
     this.pets = new THREE.Group();
     cart.add(this.pets);
@@ -402,7 +396,7 @@ export class Scene3D {
 
   setPets(list) {
     while (this.pets.children.length) this.pets.remove(this.pets.children[0]);
-    const spots = [[-1.0, -0.8, -1.45], [1.0, -0.8, -1.45], [-0.55, -0.8, -1.5], [0.55, -0.8, -1.5]];
+    const spots = [[-1.2, -0.79, -2.3], [1.2, -0.79, -2.3], [-2.1, -0.79, -2.3], [2.1, -0.79, -2.3]];
     list.slice(0, 4).forEach((p, i) => {
       const pet = makePet(p.colors, true);
       pet.position.set(...spots[i]);
@@ -813,7 +807,7 @@ export class Scene3D {
     }
     cam.updateMatrixWorld();
     this.pets.children.forEach(pet => {
-      pet.position.y = -0.8 + Math.abs(Math.sin(this.time * 3 + pet.userData.phase)) * 0.05;
+      pet.position.y = -0.79 + Math.abs(Math.sin(this.time * 3 + pet.userData.phase)) * 0.05;
       pet.userData.head.rotation.z = Math.sin(this.time * 2 + pet.userData.phase) * 0.15;
     });
   }
@@ -840,7 +834,7 @@ export class Scene3D {
     this.flash.material.color.set(color);
     this.flash.visible = true;
     this.flash.userData.life = 0.12;
-    this.zapper.position.z = -1.45;
+    this.zapper.position.z = this.zapZ + 0.08;
   }
 
   updateFx(dt) {
@@ -856,7 +850,7 @@ export class Scene3D {
       this.flash.material.opacity = Math.max(0, this.flash.userData.life / 0.12);
       if (this.flash.userData.life <= 0) this.flash.visible = false;
     }
-    this.zapper.position.z += (-1.55 - this.zapper.position.z) * Math.min(1, dt * 12);
+    this.zapper.position.z += (this.zapZ - this.zapper.position.z) * Math.min(1, dt * 12);
     this.particles.update(dt, this.camera);
     if (this.flames) {
       this.flames.material.color.setHSL(0.07 + Math.sin(this.time * 9) * 0.015, 1, 0.55);
