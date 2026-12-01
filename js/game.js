@@ -514,7 +514,7 @@ class Ride {
     const small = !!o.baby;
     const snake = new Snake(scene.stage, {
       colors: cols, hat, grumpy: r() < 0.45,
-      radius: small ? 0.27 : 0.38, length: small ? 3.4 : 5 + Math.min(2.4, text.length * 0.3),
+      radius: small ? 0.3 : 0.42, length: small ? 3.6 : 5.4 + Math.min(2.4, text.length * 0.3),
       raise: 0.7, amp: 0.38,
     });
     snake.sink = 5;

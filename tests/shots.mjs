@@ -149,8 +149,10 @@ async function advanceUntil(page, pred, maxMs = 90000, what = '') {
   await wait(2500);
   await page.evaluate(() => window.__sott.freeze(true));
   await typeLock(page, 1);
-  await wait(400);
+  await wait(50);
   await shot(page, '08-boss');
+  await wait(400);
+  await shot(page, '08-boss-b');
   await page.evaluate(() => window.__sott.freeze(false));
   const r2 = await playThrough(page, 120000);
   await wait(1500);
