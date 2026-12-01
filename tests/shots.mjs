@@ -182,8 +182,8 @@ async function advanceUntil(page, pred, maxMs = 90000, what = '') {
   await page.evaluate(() => window.__sott.launch({ kind: 'stop', index: 15 }));
   await waitFor(page, s => s.state === 'intro', 20000, 'intro every letter');
   await page.keyboard.press('Space');
-  await advanceUntil(page, s => s.entries.filter(e => e.state === 'go').length >= 3 && s.lock && s.entries.some(e => e.text === s.lock && e.typed === 0 && e.state === 'go'), 120000, 'three snakes');
-  await wait(1400);
+  await advanceUntil(page, s => s.entries.filter(e => e.state === 'go').length >= 2 && s.lock && s.lock.length >= 3 && s.entries.some(e => e.text === s.lock && e.typed === 0 && e.state === 'go' && e.p >= 0.2), 120000, 'two snakes');
+  await wait(1200);
   await page.evaluate(() => window.__sott.freeze(true));
   await typeLock(page, 2);
   await wait(60);
@@ -198,6 +198,29 @@ async function advanceUntil(page, pred, maxMs = 90000, what = '') {
   const pw = await advanceUntil(page, s => s.entries.some(e => e.power && e.state === 'go'), 120000, 'power snake');
   await wait(1200);
   await shot(page, '16-power');
+
+  await page.evaluate(() => window.__sott.launch({ kind: 'free', w: 0 }));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro free');
+  await shot(page, '17-free-intro');
+  await page.keyboard.press('Space');
+  const fr = await advanceUntil(page, s => s.stats && s.stats.zapped >= 5 && s.lock, 120000, 'free ride 5');
+  log.push(`free ride ${JSON.stringify(fr.stats)}`);
+  await wait(800);
+  await shot(page, '18-free');
+  await page.evaluate(() => window.__sott.pause());
+  await wait(400);
+  await shot(page, '19-pause');
+
+  const words = await page.evaluate(() => window.__sott.setWords(['Mia', 'mom', 'dad', 'rocket', 'purple', 'happy birthday']));
+  log.push(`my words ${JSON.stringify(words)}`);
+  await page.evaluate(() => window.__sott.launch({ kind: 'custom', w: 0 }));
+  await waitFor(page, s => s.state === 'intro', 20000, 'intro custom');
+  await shot(page, '22-mywords-intro');
+  await page.keyboard.press('Space');
+  const cw = await playThrough(page, 120000);
+  log.push(`my words result ${JSON.stringify(cw.stats)}`);
+  await wait(1200);
+  await shot(page, '23-mywords-results');
 
   await page.evaluate(() => window.__sott.grown('progress'));
   await wait(600);

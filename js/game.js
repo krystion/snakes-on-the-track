@@ -1774,6 +1774,8 @@ function boot() {
       grown: tab => { openGrown(tab); $('gate').hidden = true; $('gpanel').hidden = false; renderGrown(); },
       finish: () => ride && ride.finish('done'),
       unlockAll: () => { data.settings.openAll = true; persist(); },
+      setWords: list => { data.custom = cleanWords(list.join('\n')); persist(); return data.custom; },
+      pause: () => pauseGame(),
       seedPlayer: () => {
         if (!player) addPlayer('Mia');
         for (let i = 0; i < 9; i++) player.stops[i] = { stars: 1 + (i % 3), cpm: 40 + i * 4 };
