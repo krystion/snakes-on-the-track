@@ -428,9 +428,9 @@ export class Scene3D {
     const dark = world.id === 'lava';
     this.hemi.color.set(dark ? 0xffc9a8 : 0xffffff);
     this.hemi.groundColor.set(dark ? 0x3a2a2a : 0x556644);
-    this.hemi.intensity = dark ? 1.2 : 1.5;
+    this.hemi.intensity = dark ? 1.5 : 1.5;
     this.sun.color.set(dark ? 0xffb38a : 0xffffff);
-    this.sun.intensity = dark ? 1.4 : 2.1;
+    this.sun.intensity = dark ? 1.8 : 2.1;
 
     const length = cfg.length;
     const step = 16;

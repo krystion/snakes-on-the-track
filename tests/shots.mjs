@@ -81,7 +81,8 @@ async function advanceUntil(page, pred, maxMs = 90000, what = '') {
       await page.evaluate(() => window.__sott.speed(1));
       return s;
     }
-    if (s.lock) await typeLock(page, 1);
+    const le = s.lock && s.entries.find(e => e.text === s.lock && e.state !== 'die' && e.state !== 'gone');
+    if (le && (le.p >= 0.3 || le.typed > 0 || le.state === 'boss')) await typeLock(page, 1);
     else await wait(100);
   }
   await page.evaluate(() => window.__sott.speed(1));

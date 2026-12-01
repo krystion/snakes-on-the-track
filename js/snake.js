@@ -144,14 +144,14 @@ export class Snake {
     const idx = [];
     const c1 = new THREE.Color(this.colors[0]);
     const c2 = new THREE.Color(this.colors[1]);
-    const belly = lighten(this.colors[0], this.boss ? 0.28 : 0.42);
+    const belly = lighten(this.colors[0], this.boss ? 0.25 : 0.32);
     const bandLen = this.L / (this.boss ? 9 : 7);
     for (let i = 0; i <= M; i++) {
       const s = (i / M) * this.L;
       const band = Math.floor((s + bandLen * 0.4) / bandLen) % 2 === 1;
       for (let j = 0; j <= RAD; j++) {
         const th = (j / RAD) * Math.PI * 2;
-        const down = Math.sin(th) < -0.55;
+        const down = Math.sin(th) < -0.8;
         const c = down ? belly : band ? c2 : c1;
         const k = (i * (RAD + 1) + j) * 3;
         col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
